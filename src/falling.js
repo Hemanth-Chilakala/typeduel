@@ -25,6 +25,9 @@ export function createFalling({ seed, fieldEl, hiddenInput, typedEl, onProgress,
   let raf = null;
   let spawnTimer = null;
   let finished = false;
+  let stage = null;
+  const focusInput = () => hiddenInput.focus();
+  const pendingClears = new Map();
 
   // Active falling words: { word, el, bornAt, dur }
   const active = [];
@@ -114,7 +117,7 @@ export function createFalling({ seed, fieldEl, hiddenInput, typedEl, onProgress,
   }
 
   function handleKey(e) {
-    if (finished) return;
+    if (finished || e.ctrlKey || e.metaKey || e.altKey) return;
     if (!startTime) startTime = performance.now();
 
     if (e.key === "Backspace") {
@@ -148,7 +151,11 @@ export function createFalling({ seed, fieldEl, hiddenInput, typedEl, onProgress,
     if (hitIdx >= 0) {
       active[hitIdx].el.classList.add("cleared");
       const gone = active.splice(hitIdx, 1)[0];
-      setTimeout(() => gone.el.remove(), 150);
+      const timer = setTimeout(() => {
+        pendingClears.delete(timer);
+        gone.el.remove();
+      }, 150);
+      pendingClears.set(timer, gone.el);
       cleared++;
       buffer = "";
       renderStats();
@@ -163,7 +170,8 @@ export function createFalling({ seed, fieldEl, hiddenInput, typedEl, onProgress,
   function start() {
     hiddenInput.focus();
     hiddenInput.addEventListener("keydown", handleKey);
-    fieldEl.closest(".type-stage").addEventListener("click", () => hiddenInput.focus());
+    stage = fieldEl.closest(".type-stage");
+    stage?.addEventListener("click", focusInput);
     renderStats();
     startTime = performance.now();
     spawn();
@@ -184,6 +192,12 @@ export function createFalling({ seed, fieldEl, hiddenInput, typedEl, onProgress,
     cancelAnimationFrame(raf);
     clearTimeout(spawnTimer);
     hiddenInput.removeEventListener("keydown", handleKey);
+    stage?.removeEventListener("click", focusInput);
+    pendingClears.forEach((node, timer) => {
+      clearTimeout(timer);
+      node.remove();
+    });
+    pendingClears.clear();
     active.forEach((a) => a.el.remove());
     active.length = 0;
   }
