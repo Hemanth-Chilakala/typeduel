@@ -16,6 +16,8 @@ export function createRace({
   let startTime = null;
   let raf = null;
   let finished = false;
+  let stage = null;
+  const focusInput = () => hiddenInput.focus();
 
   let firstLineTop = null;
   let lineHeight = 0;
@@ -42,8 +44,15 @@ export function createRace({
     wordsEl.style.transform = `translateY(${-shift}px)`;
   }
 
+  function handleResize() {
+    firstLineTop = null;
+    lineHeight = 0;
+    scrollToCurrent(chars[0]);
+    scrollToCurrent(chars[idx]);
+  }
+
   function metrics() {
-    const elapsedMs = startTime ? performance.now() - startTime : 0;
+    const elapsedMs = startTime !== null ? performance.now() - startTime : 0;
     const minutes = Math.max(elapsedMs / 60000, 1e-6);
     const wpm = Math.round(correct / 5 / minutes) || 0;
     const acc = typed ? Math.round((correct / typed) * 100) : 100;
@@ -57,7 +66,7 @@ export function createRace({
     if (finished) return;
     onProgress(metrics());
     // Sprint mode ends when the clock runs out.
-    if (timeLimit && startTime && performance.now() - startTime >= timeLimit * 1000) {
+    if (timeLimit && startTime !== null && performance.now() - startTime >= timeLimit * 1000) {
       finish();
       return;
     }
@@ -65,11 +74,7 @@ export function createRace({
   }
 
   function handleKey(e) {
-    if (finished) return;
-    if (!startTime) {
-      startTime = performance.now();
-      tick();
-    }
+    if (finished || e.ctrlKey || e.metaKey || e.altKey) return;
 
     if (e.key === "Backspace") {
       if (idx > 0) {
@@ -88,6 +93,10 @@ export function createRace({
 
     if (e.key.length !== 1) return; // ignore shift, arrows, etc.
     e.preventDefault();
+    if (startTime === null) {
+      startTime = performance.now();
+      tick();
+    }
 
     const expected = text[idx];
     typed++;
@@ -125,13 +134,17 @@ export function createRace({
     hiddenInput.focus();
     hiddenInput.addEventListener("keydown", handleKey);
     // keep focus on the invisible input
-    wordsEl.closest(".type-stage").addEventListener("click", () => hiddenInput.focus());
+    stage = wordsEl.closest(".type-stage");
+    stage?.addEventListener("click", focusInput);
+    window.addEventListener("resize", handleResize);
   }
 
   function destroy() {
     finished = true;
     cancelAnimationFrame(raf);
     hiddenInput.removeEventListener("keydown", handleKey);
+    stage?.removeEventListener("click", focusInput);
+    window.removeEventListener("resize", handleResize);
   }
 
   return { start, destroy, finish, metrics };

@@ -18,6 +18,8 @@ function randomCode(len = 6) {
 export function createNet() {
   let peer = null;
   let conn = null;
+  let pendingJoinReject = null;
+  let destroyed = false;
   const handlers = { message: null, connect: null, close: null, error: null };
 
   function wireConnection(c) {
@@ -64,16 +66,32 @@ export function createNet() {
     // Join a room by its short code. Resolves once the data channel opens.
     join(code) {
       return new Promise((resolve, reject) => {
+        if (destroyed) return reject(new Error("Connection cancelled"));
+        pendingJoinReject = reject;
+        const rejectJoin = (err) => {
+          if (!pendingJoinReject) return;
+          pendingJoinReject = null;
+          reject(err);
+        };
         peer = new Peer();
         peer.on("open", () => {
+          if (destroyed) return;
           const c = peer.connect(PREFIX + code.trim().toUpperCase(), {
             reliable: true,
           });
-          if (!c) return reject(new Error("Could not connect"));
+          if (!c) return rejectJoin(new Error("Could not connect"));
           wireConnection(c);
-          c.on("open", () => resolve());
+          c.on("open", () => {
+            if (!pendingJoinReject) return;
+            pendingJoinReject = null;
+            resolve();
+          });
+          c.on("error", (err) => {
+            if (pendingJoinReject) handleError(err, rejectJoin);
+          });
+          c.on("close", () => rejectJoin(new Error("Connection closed before opening")));
         });
-        peer.on("error", (err) => handleError(err, reject));
+        peer.on("error", (err) => handleError(err, rejectJoin));
       });
     },
 
@@ -95,7 +113,12 @@ export function createNet() {
     },
 
     destroy() {
-      handlers.message = handlers.connect = handlers.close = null;
+      handlers.message = handlers.connect = handlers.close = handlers.error = null;
+      destroyed = true;
+      if (pendingJoinReject) {
+        pendingJoinReject(new Error("Connection cancelled"));
+        pendingJoinReject = null;
+      }
       try {
         if (conn) conn.close();
       } catch {}

@@ -41,6 +41,7 @@ const state = {
   net: null,
   race: null,
   botTimer: null,
+  countdown: null,
   you: null,
   foe: null,
   youDone: false,
@@ -70,11 +71,19 @@ function clearBot() {
   state.botTimer = null;
 }
 
+function clearCountdown() {
+  if (state.countdown) clearInterval(state.countdown);
+  state.countdown = null;
+}
+
 // ---------------- Home ----------------
 function goHome() {
+  clearCountdown();
   clearBot();
   teardownNet();
   if (state.race) state.race.destroy();
+  state.race = null;
+  state.code = null;
   state.solo = false;
   state.mode = "classic";
   resetRoundState();
@@ -94,9 +103,11 @@ function goHome() {
 // Solo can play any of the game modes multiplayer offers. Pick a mode, then race
 // offline — no network, no opponent.
 function goSolo() {
+  clearCountdown();
   clearBot();
   teardownNet();
   if (state.race) state.race.destroy();
+  state.race = null;
   state.solo = true;
   renderSolo();
 }
@@ -124,12 +135,15 @@ async function goCreate() {
 
   state.net = createNet();
   wireNetHandlers();
+  const net = state.net;
 
   try {
-    const code = await state.net.host();
+    const code = await net.host();
+    if (state.net !== net) return;
     state.code = code;
     renderLobby(code, false);
   } catch (err) {
+    if (state.net !== net) return;
     toast(err.message || "Could not create room");
     goHome();
   }
@@ -140,23 +154,30 @@ function goJoin() {
   render(joinScreen());
   el("backBtn").onclick = goHome;
   const input = el("codeInput");
+  const connectBtn = el("connectBtn");
   const connect = async () => {
+    if (connectBtn.disabled) return;
     const code = input.value.trim().toUpperCase();
     if (code.length < 4) return toast("Enter a valid code");
+    connectBtn.disabled = true;
     state.isHost = false;
     state.solo = false;
     toast("Connecting…");
 
     state.net = createNet();
     wireNetHandlers();
+    const net = state.net;
     try {
-      await state.net.join(code);
+      await net.join(code);
+      if (state.net !== net) return;
       state.code = code;
       renderLobby(code, true);
-      state.net.send({ type: "ready" });
+      net.send({ type: "ready" });
     } catch (err) {
+      if (state.net !== net) return;
       toast(err.message || "Connection failed");
       teardownNet();
+      connectBtn.disabled = false;
     }
   };
   el("connectBtn").onclick = connect;
@@ -232,12 +253,27 @@ function wireNetHandlers() {
 
   net.onClose(() => {
     toast("Opponent left the race");
-    // If mid-race, end it; otherwise drop back to home.
-    if (state.race) {
+    if (state.countdown || state.race) {
+      clearCountdown();
       state.foeDone = true;
       state.foe = state.foe || { wpm: 0, acc: 100, time: "—", cleared: 0 };
-      maybeShowResult();
+      if (!state.youDone) {
+        const m = state.race?.metrics();
+        state.you = {
+          wpm: m?.wpm ?? 0,
+          acc: m?.acc ?? 100,
+          time: m?.time ?? "0.0",
+          cleared: m?.cleared ?? 0,
+        };
+        state.youDone = true;
+      }
+      showResult();
+    } else if (el("leaveBtn")) {
+      if (state.isHost) renderLobby(state.code, false);
+      else goHome();
     }
+    const rematch = el("rematchBtn");
+    if (rematch) rematch.disabled = true;
   });
 
   net.onError((m) => toast(m));
@@ -274,7 +310,10 @@ function renderLobby(code, foeConnected) {
 // ---------------- Race orchestration ----------------
 // Host (or solo) picks the seed and, if multiplayer, tells the guest to start.
 function startRace({ solo }) {
+  clearCountdown();
   clearBot();
+  if (state.race) state.race.destroy();
+  state.race = null;
   resetRoundState();
   state.solo = solo;
   const cfg = MODE_CONFIG[state.mode] || MODE_CONFIG.classic;
@@ -304,10 +343,10 @@ function launchRace({ solo }) {
   const cd = el("countdown");
   let n = 3;
   cd.querySelector(".num").textContent = n;
-  const iv = setInterval(() => {
+  state.countdown = setInterval(() => {
     n--;
     if (n <= 0) {
-      clearInterval(iv);
+      clearCountdown();
       cd.style.display = "none";
       if (state.mode === "falling") beginFalling();
       else beginTyping();
@@ -472,7 +511,9 @@ function decideOutcome(you, foe) {
 }
 
 function showResult() {
+  clearCountdown();
   if (state.race) state.race.destroy();
+  state.race = null;
   const you = state.you || { wpm: 0, acc: 100, time: "0.0", cleared: 0 };
   const foe = state.foe || { wpm: 0, acc: 100, time: "0.0", cleared: 0 };
 
