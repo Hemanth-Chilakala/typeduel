@@ -77,6 +77,16 @@ export function escapeHtml(value) {
     .replaceAll("'", "&#39;");
 }
 
+export const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no ambiguous 0/O/1/I
+
+export function randomCode(len = 6) {
+  let s = "";
+  for (let i = 0; i < len; i++) {
+    s += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+  }
+  return s;
+}
+
 export function sanitizeRoomCode(raw) {
   return String(raw ?? "")
     .toUpperCase()
