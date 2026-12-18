@@ -17,7 +17,7 @@ Real-time 1v1 typing speed duel in your browser. Share a code or invite link, ra
   - **Falling Words**: Balanced lane spawning, character prefix highlighting, combo multipliers, danger-zone urgency, hearts, and burst particles.
 - **3 Word Packs**: `Common`, `Coding`, and `Hard` — deterministically seeded (`mulberry32`) with no consecutive duplicate words.
 - **Solo Arena & Ghost Bots**: Practice offline with any mode or race against `Chill 45`, `Steady 75`, `Fast 105`, or `Pro 135` WPM ghost bots.
-- **5 Switchable Themes**: `Aurora`, `Carbon`, `Cyber`, `Nord`, and `Matcha`.
+- **5 Switchable Themes**: `Graphite`, `Slate`, `Terminal`, `Ink`, and `Paper` (light mode).
 - **Tactile Typing Engine**: Smooth gliding caret (`bar`, `block`, `underline`), `Ctrl+Backspace` word delete, Caps Lock warning, click-to-resume blur overlay, focus dimming, mobile soft-keyboard fallback, and optional synthesized Web Audio SFX.
 - **Rich Results & Persistence**: SVG WPM-over-time comparison chart (Net, Raw, Opponent/Bot), consistency score, character breakdown, celebratory confetti, one-click Share Result, and `localStorage` Personal Bests + recent match history.
 

@@ -92,7 +92,7 @@ const state = {
 };
 
 function applyTheme(themeId) {
-  document.documentElement.dataset.theme = themeId || "aurora";
+  document.documentElement.dataset.theme = themeId || "graphite";
 }
 
 function setFocusMode(active) {
@@ -336,10 +336,10 @@ function renderSolo() {
 }
 
 function wireModeChips({ onMode, onOption }) {
-  document.querySelectorAll(".mode-chip").forEach((chip) => {
+  document.querySelectorAll(".seg-btn[data-mode]").forEach((chip) => {
     chip.onclick = () => {
       const m = chip.dataset.mode;
-      if (!MODES[m] || m === state.mode) return;
+      if (!MODES[m] || m === state.mode || chip.disabled) return;
       onMode(m);
     };
   });
@@ -456,8 +456,8 @@ function wireNetHandlers() {
     const badge = el("pingBadge");
     if (badge) {
       badge.hidden = false;
-      badge.textContent = `${rtt} ms`;
-      badge.className = `ping-pill ${rtt < 70 ? "good" : rtt < 150 ? "warn" : "bad"}`;
+      badge.textContent = `${rtt}ms`;
+      badge.className = `ping-text ${rtt < 70 ? "good" : rtt < 150 ? "warn" : "bad"}`;
     }
   });
 
@@ -793,16 +793,16 @@ function updateLeadBadge() {
       ? state.lastProgress.you - state.lastProgress.foe
       : state.lastProgress.youWpm - state.lastProgress.foeWpm;
   if (Math.abs(diff) < 1 && state.mode !== "falling") {
-    badge.textContent = "EVEN";
+    badge.textContent = "even";
     badge.className = "lead-badge";
   } else if (diff > 0) {
-    badge.textContent = state.mode === "falling" ? "AHEAD" : `+${Math.round(diff)} WPM`;
+    badge.textContent = state.mode === "falling" ? "ahead" : `+${Math.round(diff)} wpm`;
     badge.className = "lead-badge ahead";
   } else if (diff < 0) {
-    badge.textContent = state.mode === "falling" ? "BEHIND" : `${Math.round(diff)} WPM`;
+    badge.textContent = state.mode === "falling" ? "behind" : `${Math.round(diff)} wpm`;
     badge.className = "lead-badge behind";
   } else {
-    badge.textContent = "EVEN";
+    badge.textContent = "even";
     badge.className = "lead-badge";
   }
 }
@@ -1168,14 +1168,6 @@ document.addEventListener("keydown", (e) => {
       goHome();
     }
   }
-});
-
-document.addEventListener("mousemove", (e) => {
-  document.querySelectorAll(".card").forEach((card) => {
-    const r = card.getBoundingClientRect();
-    card.style.setProperty("--mx", `${e.clientX - r.left}px`);
-    card.style.setProperty("--my", `${e.clientY - r.top}px`);
-  });
 });
 
 // Boot
