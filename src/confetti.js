@@ -1,7 +1,7 @@
 // Lightweight self-cleaning confetti burst for wins and new personal bests.
 // Automatically skipped when the user prefers reduced motion.
 
-const COLORS = ["#21d4fd", "#7c5cff", "#ff5c9d", "#4ade80", "#ffd166"];
+const COLORS = ["#e8a838", "#3fb984", "#58a6ff", "#ededf0", "#9a9da6"];
 
 export function launchConfetti({ count = 70, duration = 2100 } = {}) {
   if (typeof window === "undefined" || typeof document === "undefined") return;
