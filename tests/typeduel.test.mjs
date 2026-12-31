@@ -219,3 +219,83 @@ test("falling words cost lives when they land and end at zero", (t) => {
   assert.equal(env.frames.size, 0);
   falling.destroy(); // safe even after finishing
 });
+
+test("race supports Ctrl+Backspace word delete, accuracy sudden-death survival, and WPM samples", (t) => {
+  const env = environment(t);
+  const wordsEl = new Element();
+  const hiddenInput = new Element();
+  const text = "hi yo";
+  const chars = Array.from(text, () => new Element());
+  wordsEl.querySelectorAll = () => chars;
+  let finished;
+  const race = createRace({
+    text, wordsEl, hiddenInput, hardMode: false,
+    onProgress: () => {}, onFinish: (m) => { finished = m; },
+  });
+  race.start();
+  env.setNow(2000);
+  hiddenInput.dispatch("keydown", keyboard("h"));
+  hiddenInput.dispatch("keydown", keyboard("i"));
+  hiddenInput.dispatch("keydown", keyboard(" "));
+  hiddenInput.dispatch("keydown", keyboard("y"));
+  // Ctrl+Backspace deletes "y" (stops at space)
+  hiddenInput.dispatch("keydown", keyboard("Backspace", { ctrlKey: true }));
+  assert.equal(race.metrics().correctChars, 3);
+  assert.equal(race.metrics().progress, 3 / text.length);
+  // Finish cleanly
+  env.setNow(4000);
+  hiddenInput.dispatch("keydown", keyboard("y"));
+  hiddenInput.dispatch("keydown", keyboard("o"));
+  assert.equal(finished.survived, true);
+  assert.equal(finished.acc, 100);
+  assert.ok(finished.samples.length >= 1);
+
+  // Accuracy sudden death records survived=false and true progress (< 1)
+  const chars2 = Array.from("hello", () => new Element());
+  const wordsEl2 = new Element();
+  wordsEl2.querySelectorAll = () => chars2;
+  const input2 = new Element();
+  let failed2;
+  const sudden2 = createRace({
+    text: "hello", wordsEl: wordsEl2, hiddenInput: input2, hardMode: true,
+    onProgress: () => {}, onFinish: (m) => { failed2 = m; },
+  });
+  sudden2.start();
+  env.setNow(5000);
+  input2.dispatch("keydown", keyboard("h"));
+  input2.dispatch("keydown", keyboard("z"));
+  assert.equal(failed2.survived, false);
+  assert.equal(failed2.progress, 2 / 5);
+  assert.equal(failed2.mistakes, 1);
+  sudden2.destroy();
+});
+
+test("falling words keep valid buffer on single typo, track combo, and clear with Esc", (t) => {
+  const env = environment(t);
+  const fieldEl = new Element();
+  const hiddenInput = new Element();
+  const typedEl = new Element();
+  let mistakeCount = 0;
+  const falling = createFalling({
+    seed: 42, fieldEl, hiddenInput, typedEl,
+    onProgress: () => {}, onFinish: () => {},
+    onMistake: () => { mistakeCount++; },
+  });
+  falling.start();
+  const word = generateWords(42, 1)[0];
+  hiddenInput.dispatch("keydown", keyboard(word[0]));
+  assert.equal(typedEl.textContent, word[0]);
+  // Mistype a bogus character — buffer stays intact!
+  hiddenInput.dispatch("keydown", keyboard("~"));
+  assert.equal(mistakeCount, 1);
+  assert.equal(typedEl.textContent, word[0]);
+  // Escape resets buffer
+  hiddenInput.dispatch("keydown", keyboard("Escape"));
+  assert.equal(typedEl.textContent, "");
+  // Type full word to increment combo
+  for (const ch of word) hiddenInput.dispatch("keydown", keyboard(ch));
+  assert.equal(falling.metrics().combo, 1);
+  assert.equal(falling.metrics().maxCombo, 1);
+  assert.equal(falling.metrics().cleared, 1);
+  falling.destroy();
+});
