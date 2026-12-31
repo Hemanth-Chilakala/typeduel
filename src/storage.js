@@ -3,23 +3,23 @@
 
 import { sanitizeName } from "./rules.js";
 
-const KEY_PREFS = "typeduel:prefs:v1";
+const KEY_PREFS = "typeduel:prefs:v2";
 const KEY_PBS = "typeduel:pbs:v1";
 const KEY_HISTORY = "typeduel:history:v1";
 const MAX_HISTORY = 12;
 
 export const THEMES = [
-  { id: "aurora", label: "Aurora", swatch: ["#7c5cff", "#21d4fd"] },
-  { id: "carbon", label: "Carbon", swatch: ["#e2b714", "#f59e0b"] },
-  { id: "cyber", label: "Cyber", swatch: ["#ff2e97", "#00f0ff"] },
-  { id: "nord", label: "Nord", swatch: ["#88c0d0", "#a3be8c"] },
-  { id: "matcha", label: "Matcha", swatch: ["#52d1a0", "#c8e99e"] },
+  { id: "graphite", label: "Graphite", swatch: ["#111215", "#e8a838"] },
+  { id: "slate", label: "Slate", swatch: ["#0d1117", "#58a6ff"] },
+  { id: "terminal", label: "Terminal", swatch: ["#0c0f0e", "#3fb984"] },
+  { id: "ink", label: "Ink", swatch: ["#101012", "#e06c50"] },
+  { id: "paper", label: "Paper", swatch: ["#f7f7f5", "#18181b"] },
 ];
 
 export const CARET_STYLES = ["bar", "block", "underline"];
 
 export const DEFAULT_PREFS = {
-  theme: "aurora",
+  theme: "graphite",
   sound: true,
   caret: "bar",
   name: "Player",
@@ -90,7 +90,6 @@ export function recordPB(key, entry, mode = "classic") {
 
   let better = false;
   if (mode === "accuracy") {
-    // Only survived or higher progress beats previous PB in sudden death.
     const prevSurv = Boolean(prev?.survived);
     const curSurv = Boolean(entry.survived);
     if (!prev) better = score > 0 || (entry.progress ?? 0) > 0;

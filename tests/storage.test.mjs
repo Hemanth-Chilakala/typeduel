@@ -22,15 +22,15 @@ function mockStorage(t) {
 
 test("storage saves and validates preferences", (t) => {
   mockStorage(t);
-  assert.equal(loadPrefs().theme, "aurora");
-  const saved = savePrefs({ theme: "cyber", sound: false, caret: "block", name: "  Nova  " });
-  assert.equal(saved.theme, "cyber");
+  assert.equal(loadPrefs().theme, "graphite");
+  const saved = savePrefs({ theme: "terminal", sound: false, caret: "block", name: "  Nova  " });
+  assert.equal(saved.theme, "terminal");
   assert.equal(saved.sound, false);
   assert.equal(saved.caret, "block");
   assert.equal(saved.name, "Nova");
   // Invalid values fall back safely
   const fallback = savePrefs({ theme: "nope", caret: "weird" });
-  assert.equal(fallback.theme, "aurora");
+  assert.equal(fallback.theme, "graphite");
   assert.equal(fallback.caret, "bar");
 });
 
