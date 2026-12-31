@@ -30,7 +30,7 @@ function brand() {
   return `
     <div class="brand">
       <div class="logo">${icon.logo}</div>
-      <h1>Type<span>Race</span></h1>
+      <h1>Type<span>Duel</span></h1>
     </div>`;
 }
 
